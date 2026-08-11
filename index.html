@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <title>TaskPulse - スマホ対応 タスク＆ToDo管理</title>
-  <meta name="description" content="スマホから音声入力・スワイプ操作で簡単にタスク管理ができるWebアプリ">
+  <title>TaskPulse Team - チームタスク＆仕事割り振り管理</title>
+  <meta name="description" content="複数人で仕事の割り振り・進捗管理（未着手・進行中・確認待ち・完了）ができるモダンなToDo管理Webアプリ">
   <meta name="theme-color" content="#4f46e5">
   <link rel="manifest" href="manifest.json">
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='24' fill='%236366f1'/><path d='M30 50 L45 65 L70 35' stroke='white' stroke-width='10' stroke-linecap='round' stroke-linejoin='round' fill='none'/></svg>">
@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   
-  <!-- RemixIcons for crisp UI icons -->
+  <!-- RemixIcons -->
   <link href="https://cdn.jsdelivr.net/npm/remixicon@3.5.0/fonts/remixicon.css" rel="stylesheet">
   
   <link rel="stylesheet" href="style.css">
@@ -26,20 +26,27 @@
       <div class="header-left">
         <div class="logo">
           <div class="logo-icon">
-            <i class="ri-checkbox-circle-fill"></i>
+            <i class="ri-team-line"></i>
           </div>
           <div class="logo-text">
-            <h1>TaskPulse</h1>
+            <h1>TaskPulse <span class="team-tag">Team</span></h1>
             <span class="date-badge" id="currentDateDisplay">8月11日(火)</span>
           </div>
         </div>
       </div>
       <div class="header-right">
+        <!-- Current Active User Switcher -->
+        <button id="activeUserBtn" class="active-user-btn" title="操作ユーザー切り替え">
+          <span class="user-avatar" id="activeUserAvatar">田</span>
+          <span class="user-name-text" id="activeUserNameText">田中</span>
+          <i class="ri-arrow-down-s-line"></i>
+        </button>
+
         <button id="themeToggleBtn" class="icon-btn" title="テーマ切り替え" aria-label="テーマ切り替え">
           <i class="ri-sun-line light-icon"></i>
           <i class="ri-moon-line dark-icon"></i>
         </button>
-        <button id="menuBtn" class="icon-btn" title="設定・データ" aria-label="設定・データ">
+        <button id="menuBtn" class="icon-btn" title="設定・メンバー管理" aria-label="設定・メンバー管理">
           <i class="ri-more-2-fill"></i>
         </button>
       </div>
@@ -49,7 +56,7 @@
     <section class="quick-add-section desktop-only">
       <form id="quickAddForm" class="quick-add-card">
         <i class="ri-add-line add-icon"></i>
-        <input type="text" id="quickAddInput" placeholder="新しいタスクを入力... (Enterで追加)" autocomplete="off">
+        <input type="text" id="quickAddInput" placeholder="新しい仕事・タスクを追加... (Enterで入力)" autocomplete="off">
         <button type="button" id="quickVoiceBtn" class="voice-btn" title="音声入力">
           <i class="ri-mic-line"></i>
         </button>
@@ -57,27 +64,46 @@
       </form>
     </section>
 
-    <!-- Dashboard Metrics & Progress -->
+    <!-- Dashboard Metrics & Team Workload Progress -->
     <section class="dashboard-section">
       <div class="stats-card">
-        <div class="stats-info">
+        <div class="stats-left">
           <div class="stats-main">
             <span class="stats-percentage" id="completionRateText">0%</span>
-            <span class="stats-label">本日の達成率</span>
+            <span class="stats-label">全体完了率</span>
           </div>
           <p class="stats-sub" id="tasksCountSummary">全 0 件中 0 件完了</p>
+          
+          <!-- Quick Status Counters -->
+          <div class="status-summary-pills">
+            <span class="status-pill status-todo-pill" id="countTodoPill">⚪ 未着手: 0</span>
+            <span class="status-pill status-in-progress-pill" id="countInProgressPill">🟡 進行中: 0</span>
+            <span class="status-pill status-review-pill" id="countReviewPill">🟣 確認待ち: 0</span>
+          </div>
         </div>
+
         <div class="progress-ring-container">
           <svg class="progress-ring" width="68" height="68">
             <circle class="progress-ring-bg" stroke="rgba(255, 255, 255, 0.1)" stroke-width="6" fill="transparent" r="28" cx="34" cy="34"/>
             <circle class="progress-ring-fill" id="progressRingCircle" stroke="url(#gradient)" stroke-width="6" stroke-linecap="round" fill="transparent" r="28" cx="34" cy="34"/>
             <defs>
               <linearGradient id="gradient" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stop-color="#818cf8" />
-                <stop offset="100%" stop-color="#c084fc" />
+                <stop offset="0%" stop-color="#6366f1" />
+                <stop offset="100%" stop-color="#10b981" />
               </linearGradient>
             </defs>
           </svg>
+        </div>
+      </div>
+
+      <!-- Expandable Team Workload Breakdown -->
+      <div class="team-workload-card">
+        <div class="team-workload-header" id="toggleWorkloadBtn">
+          <span><i class="ri-user-shared-line"></i> チームメンバー別 負担・進捗状況</span>
+          <i class="ri-arrow-down-s-line" id="workloadChevron"></i>
+        </div>
+        <div id="teamWorkloadList" class="team-workload-list hidden">
+          <!-- Member workload bars inserted dynamically -->
         </div>
       </div>
     </section>
@@ -87,64 +113,74 @@
       <!-- Search Input -->
       <div class="search-box">
         <i class="ri-search-line search-icon"></i>
-        <input type="text" id="searchInput" placeholder="タスクを検索..." autocomplete="off">
+        <input type="text" id="searchInput" placeholder="タスク・担当者を検索..." autocomplete="off">
         <button type="button" id="searchClearBtn" class="clear-btn hidden" aria-label="検索クリア">
           <i class="ri-close-circle-fill"></i>
         </button>
       </div>
 
-      <!-- Main Status Filter Tabs -->
+      <!-- Assignee Member Filter Bar -->
+      <div class="assignee-filter-bar" id="assigneeFilterBar">
+        <button class="assignee-pill active" data-assignee="all">全員のタスク</button>
+        <button class="assignee-pill" data-assignee="my">👤 自分の担当</button>
+        <button class="assignee-pill" data-assignee="unassigned">❓ 未割り当て</button>
+        <!-- Dynamic member pills injected by app.js -->
+      </div>
+
+      <!-- Status Filter Tabs (ToDo, In Progress, Review, Completed) -->
       <div class="filter-tabs">
-        <button class="filter-tab active" data-filter="all">すべて <span class="badge" id="badgeAll">0</span></button>
-        <button class="filter-tab" data-filter="today">今日 <span class="badge" id="badgeToday">0</span></button>
-        <button class="filter-tab" data-filter="upcoming">今後 <span class="badge" id="badgeUpcoming">0</span></button>
-        <button class="filter-tab" data-filter="completed">完了 <span class="badge" id="badgeCompleted">0</span></button>
+        <button class="filter-tab active" data-status="all">すべて <span class="badge" id="badgeAll">0</span></button>
+        <button class="filter-tab" data-status="todo">未着手 <span class="badge" id="badgeTodo">0</span></button>
+        <button class="filter-tab" data-status="in_progress">進行中 <span class="badge" id="badgeInProgress">0</span></button>
+        <button class="filter-tab" data-status="review">確認待ち <span class="badge" id="badgeReview">0</span></button>
+        <button class="filter-tab" data-status="completed">完了 <span class="badge" id="badgeCompleted">0</span></button>
       </div>
 
-      <!-- Categories horizontal scroll -->
-      <div class="categories-bar">
-        <button class="category-pill active" data-category="all">すべて</button>
-        <button class="category-pill" data-category="work">💼 仕事</button>
-        <button class="category-pill" data-category="private">🏠 プライベート</button>
-        <button class="category-pill" data-category="shopping">🛒 買い物</button>
-        <button class="category-pill" data-category="idea">💡 アイデア</button>
-        <button class="category-pill" data-category="health">🏋️ 健康</button>
-      </div>
+      <!-- Categories & Sort -->
+      <div class="filter-secondary-row">
+        <div class="categories-bar">
+          <button class="category-pill active" data-category="all">全カテゴリ</button>
+          <button class="category-pill" data-category="work">💼 仕事</button>
+          <button class="category-pill" data-category="private">🏠 プライベート</button>
+          <button class="category-pill" data-category="shopping">🛒 買い物</button>
+          <button class="category-pill" data-category="idea">💡 アイデア</button>
+          <button class="category-pill" data-category="health">🏋️ 健康</button>
+        </div>
 
-      <!-- Sort selector -->
-      <div class="sort-bar">
-        <span class="sort-label"><i class="ri-sort-desc"></i> 並び替え:</span>
-        <select id="sortSelect" class="sort-select">
-          <option value="dueDate">期日が近い順</option>
-          <option value="priority">優先度が高い順</option>
-          <option value="createdAt">作成日時が新しい順</option>
-          <option value="title">タイトル順</option>
-        </select>
+        <div class="sort-bar">
+          <span class="sort-label"><i class="ri-sort-desc"></i> 並び順:</span>
+          <select id="sortSelect" class="sort-select">
+            <option value="dueDate">期日が近い順</option>
+            <option value="status">進捗ステータス順</option>
+            <option value="priority">優先度順</option>
+            <option value="createdAt">作成日時順</option>
+          </select>
+        </div>
       </div>
     </section>
 
     <!-- Task List Area -->
     <main class="task-list-section">
       <div id="swipeHint" class="swipe-hint mobile-only">
-        <i class="ri-hand-coin-line"></i> 左右にスワイプで完了・削除ができます
+        <i class="ri-hand-coin-line"></i> 左右スワイプで完了・削除 / タップで進捗ステップアップ
       </div>
       
       <div id="taskList" class="task-list">
-        <!-- Dynamic Task Cards inserted by app.js -->
+        <!-- Dynamic Task Cards -->
       </div>
 
       <!-- Empty State -->
       <div id="emptyState" class="empty-state hidden">
         <div class="empty-icon">
-          <i class="ri-sparkles-line"></i>
+          <i class="ri-team-line"></i>
         </div>
-        <h3 id="emptyTitle">タスクはありません</h3>
-        <p id="emptyText">＋ ボタンや音声入力で新しいToDoを追加しましょう！</p>
+        <h3 id="emptyTitle">該当するタスクはありません</h3>
+        <p id="emptyText">＋ ボタンから仕事を作成して担当者を割り振ってみましょう！</p>
       </div>
     </main>
 
     <!-- Mobile Floating Action Button (FAB) -->
-    <button id="mobileFabBtn" class="mobile-fab" aria-label="新しいタスクを追加">
+    <button id="mobileFabBtn" class="mobile-fab" aria-label="新しい仕事を追加">
       <i class="ri-add-line"></i>
     </button>
 
@@ -152,7 +188,7 @@
     <nav class="mobile-nav mobile-only">
       <button class="nav-item active" data-nav="tasks">
         <i class="ri-task-line"></i>
-        <span>タスク</span>
+        <span>タスク一覧</span>
       </button>
       <button class="nav-item" id="navVoiceBtn">
         <div class="nav-voice-circle">
@@ -162,7 +198,7 @@
       </button>
       <button class="nav-item" id="navMenuBtn" data-nav="settings">
         <i class="ri-settings-3-line"></i>
-        <span>設定</span>
+        <span>設定・メンバー</span>
       </button>
     </nav>
 
@@ -171,7 +207,7 @@
       <div class="modal-content bottom-sheet">
         <div class="bottom-sheet-handle"></div>
         <div class="modal-header">
-          <h2 id="modalTitle">新しいタスク</h2>
+          <h2 id="modalTitle">新しい仕事の割り振り</h2>
           <button id="modalCloseBtn" class="icon-btn" aria-label="閉じる">
             <i class="ri-close-line"></i>
           </button>
@@ -182,21 +218,51 @@
 
           <!-- Title & Voice Button -->
           <div class="form-group">
-            <label for="taskTitleInput">タイトル <span class="required">*</span></label>
+            <label for="taskTitleInput">仕事内容・件名 <span class="required">*</span></label>
             <div class="input-with-voice">
-              <input type="text" id="taskTitleInput" placeholder="例: 買い物に行く、企画書作成..." required autocomplete="off">
+              <input type="text" id="taskTitleInput" placeholder="例: デザイン案作成、資料レビュー依頼..." required autocomplete="off">
               <button type="button" id="modalVoiceBtn" class="voice-input-btn" title="声で入力">
                 <i class="ri-mic-line"></i>
-                <span class="pulse-ring"></span>
               </button>
             </div>
             <p id="voiceStatusText" class="voice-status-text hidden">Listening...</p>
           </div>
 
+          <!-- Assignees Selector (Multiple Members) -->
+          <div class="form-group">
+            <label><i class="ri-user-shared-line"></i> 担当者（複数選択可）</label>
+            <div id="assigneeSelectorList" class="assignee-selector-list">
+              <!-- Dynamically populated member checkboxes -->
+            </div>
+          </div>
+
+          <!-- Status Selector -->
+          <div class="form-group">
+            <label><i class="ri-time-line"></i> 進捗ステータス</label>
+            <div class="status-options">
+              <label class="status-option option-todo">
+                <input type="radio" name="status" value="todo" checked>
+                <span class="status-option-badge">⚪ 未着手</span>
+              </label>
+              <label class="status-option option-in-progress">
+                <input type="radio" name="status" value="in_progress">
+                <span class="status-option-badge">🟡 進行中</span>
+              </label>
+              <label class="status-option option-review">
+                <input type="radio" name="status" value="review">
+                <span class="status-option-badge">🟣 確認待ち</span>
+              </label>
+              <label class="status-option option-completed">
+                <input type="radio" name="status" value="completed">
+                <span class="status-option-badge">🟢 完了</span>
+              </label>
+            </div>
+          </div>
+
           <!-- Description / Notes -->
           <div class="form-group">
-            <label for="taskDescInput">メモ・詳細</label>
-            <textarea id="taskDescInput" rows="2" placeholder="詳細や補足情報を入力（任意）"></textarea>
+            <label for="taskDescInput">仕事の詳細・依頼事項</label>
+            <textarea id="taskDescInput" rows="2" placeholder="詳細な手順や共有事項などを入力"></textarea>
           </div>
 
           <!-- Priority Selection -->
@@ -223,8 +289,8 @@
             <div class="form-group half">
               <label for="taskCategorySelect">カテゴリ</label>
               <select id="taskCategorySelect">
-                <option value="work">💼 仕事</option>
-                <option value="private" selected>🏠 プライベート</option>
+                <option value="work" selected>💼 仕事</option>
+                <option value="private">🏠 プライベート</option>
                 <option value="shopping">🛒 買い物</option>
                 <option value="idea">💡 アイデア</option>
                 <option value="health">🏋️ 健康</option>
@@ -239,11 +305,9 @@
           <!-- Subtasks Builder -->
           <div class="form-group">
             <label>サブタスク（チェックリスト）</label>
-            <div id="subtasksBuilderList" class="subtasks-builder-list">
-              <!-- Subtask input lines dynamically inserted -->
-            </div>
+            <div id="subtasksBuilderList" class="subtasks-builder-list"></div>
             <div class="add-subtask-row">
-              <input type="text" id="newSubtaskInput" placeholder="新しいサブタスク項目...">
+              <input type="text" id="newSubtaskInput" placeholder="新しい手順・チェック項目...">
               <button type="button" id="addSubtaskBtn" class="add-subtask-btn">
                 <i class="ri-add-line"></i> 追加
               </button>
@@ -259,16 +323,49 @@
       </div>
     </div>
 
-    <!-- Data & Settings Modal -->
+    <!-- Active User Switcher Modal -->
+    <div id="userSwitchModal" class="modal-overlay hidden">
+      <div class="modal-content center-modal">
+        <div class="modal-header">
+          <h2><i class="ri-user-switch-line"></i> 操作ユーザーの切り替え</h2>
+          <button id="userSwitchCloseBtn" class="icon-btn" aria-label="閉じる">
+            <i class="ri-close-line"></i>
+          </button>
+        </div>
+        <p class="modal-subtitle">現在操作しているあなたの名前を選択してください（「自分に割当」の絞り込み等に使用されます）。</p>
+        <div id="userSwitchList" class="user-switch-list">
+          <!-- Dynamic user list items -->
+        </div>
+      </div>
+    </div>
+
+    <!-- Settings & Team Member Management Modal -->
     <div id="settingsModal" class="modal-overlay hidden">
       <div class="modal-content center-modal">
         <div class="modal-header">
-          <h2><i class="ri-settings-3-line"></i> 設定・データ管理</h2>
+          <h2><i class="ri-settings-3-line"></i> 設定・チームメンバー管理</h2>
           <button id="settingsCloseBtn" class="icon-btn" aria-label="閉じる">
             <i class="ri-close-line"></i>
           </button>
         </div>
         <div class="settings-body">
+          
+          <!-- Team Member Management Section -->
+          <div class="team-mgmt-section">
+            <h4><i class="ri-team-line"></i> チームメンバー一覧</h4>
+            <div id="teamMemberListContainer" class="team-member-list-container">
+              <!-- Dynamically populated member list -->
+            </div>
+            <div class="add-member-row">
+              <input type="text" id="newMemberNameInput" placeholder="新しいメンバー名 (例: 山田)">
+              <button type="button" id="addMemberBtn" class="btn primary-btn compact-btn">
+                <i class="ri-user-add-line"></i> 追加
+              </button>
+            </div>
+          </div>
+
+          <hr class="divider">
+
           <div class="setting-item">
             <div class="setting-info">
               <h4>サウンド効果音</h4>
@@ -294,8 +391,8 @@
           <hr class="divider">
 
           <div class="data-actions">
-            <h4>データバックアップ</h4>
-            <p>ToDo データを JSON ファイルとして保存・復元できます。</p>
+            <h4>チームデータ共有</h4>
+            <p>全メンバー・タスクデータを JSON ファイルとして共有・復元できます。</p>
             <div class="btn-group">
               <button id="exportDataBtn" class="btn outline-btn">
                 <i class="ri-download-2-line"></i> エクスポート
@@ -311,7 +408,7 @@
 
           <div class="danger-zone">
             <h4>データ初期化</h4>
-            <p>すべてのタスクデータを消去します。</p>
+            <p>すべてのタスクとチーム設定を初期化します。</p>
             <button id="clearAllDataBtn" class="btn danger-btn">
               <i class="ri-delete-bin-line"></i> すべてのデータを消去
             </button>
