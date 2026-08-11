@@ -1,5 +1,5 @@
 /* ==========================================================================
-   TaskPulse Team - Core App Engine with Multi-User & Work Assignment
+   TaskPulse Team - Core App Engine with Large Inputs & Admin Dashboard
    ========================================================================== */
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -19,14 +19,13 @@ document.addEventListener('DOMContentLoaded', () => {
     theme: 'dark'
   };
 
-  let activeAssigneeFilter = 'all'; // 'all', 'my', 'unassigned', or memberId
-  let activeStatusFilter = 'all';   // 'all', 'todo', 'in_progress', 'review', 'completed'
+  let activeAssigneeFilter = 'all';
+  let activeStatusFilter = 'all';
   let activeCategory = 'all';
   let searchQuery = '';
   let sortBy = 'dueDate';
   let tempSubtasks = [];
 
-  // Speech Recognition Instance
   let recognition = null;
   let isListening = false;
 
@@ -43,6 +42,18 @@ document.addEventListener('DOMContentLoaded', () => {
   const userSwitchModal = document.getElementById('userSwitchModal');
   const userSwitchCloseBtn = document.getElementById('userSwitchCloseBtn');
   const userSwitchList = document.getElementById('userSwitchList');
+
+  // Admin Dashboard Modal Elements
+  const openAdminDashboardBtn = document.getElementById('openAdminDashboardBtn');
+  const navAdminBtn = document.getElementById('navAdminBtn');
+  const adminDashboardModal = document.getElementById('adminDashboardModal');
+  const adminDashboardCloseBtn = document.getElementById('adminDashboardCloseBtn');
+  const kpiTotalTasks = document.getElementById('kpiTotalTasks');
+  const kpiInProgressTasks = document.getElementById('kpiInProgressTasks');
+  const kpiCompletionRate = document.getElementById('kpiCompletionRate');
+  const kpiOverdueTasks = document.getElementById('kpiOverdueTasks');
+  const adminMatrixTableBody = document.getElementById('adminMatrixTableBody');
+  const adminCategoryBreakdownList = document.getElementById('adminCategoryBreakdownList');
 
   // Dashboard Stats & Workload
   const completionRateText = document.getElementById('completionRateText');
@@ -87,6 +98,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const taskCategorySelect = document.getElementById('taskCategorySelect');
   const taskDueDateInput = document.getElementById('taskDueDateInput');
   const assigneeSelectorList = document.getElementById('assigneeSelectorList');
+  const saveBtnText = document.getElementById('saveBtnText');
 
   // Subtasks Builder
   const subtasksBuilderList = document.getElementById('subtasksBuilderList');
@@ -119,10 +131,8 @@ document.addEventListener('DOMContentLoaded', () => {
   const clearAllDataBtn = document.getElementById('clearAllDataBtn');
   const toastContainer = document.getElementById('toastContainer');
 
-  // Member Colors Palette
   const memberColors = ['#6366f1', '#ec4899', '#10b981', '#f59e0b', '#8b5cf6', '#06b6d4', '#f97316'];
 
-  // Initialize App
   init();
 
   function init() {
@@ -137,16 +147,12 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   /* ==========================================================================
-     Data Loading & Migration
+     Data Loading & Storage
      ========================================================================== */
   function loadMembers() {
     const raw = localStorage.getItem(STORAGE_KEY_MEMBERS);
     if (raw) {
-      try {
-        members = JSON.parse(raw);
-      } catch (e) {
-        members = getPresetMembers();
-      }
+      try { members = JSON.parse(raw); } catch (e) { members = getPresetMembers(); }
     } else {
       members = getPresetMembers();
       saveMembers();
@@ -194,7 +200,6 @@ document.addEventListener('DOMContentLoaded', () => {
     if (raw) {
       try {
         const parsed = JSON.parse(raw);
-        // Automatic Data Migration for legacy tasks
         tasks = parsed.map(t => migrateTaskSchema(t));
       } catch (e) {
         tasks = getDemoTasks();
@@ -206,16 +211,10 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function migrateTaskSchema(t) {
-    // Migration: completed boolean -> status string
     let status = t.status;
-    if (!status) {
-      status = t.completed ? 'completed' : 'todo';
-    }
-    // Migration: assignees array
+    if (!status) { status = t.completed ? 'completed' : 'todo'; }
     let assignees = Array.isArray(t.assignees) ? t.assignees : [];
-    if (assignees.length === 0 && t.assignee) {
-      assignees = [t.assignee];
-    }
+    if (assignees.length === 0 && t.assignee) { assignees = [t.assignee]; }
     return {
       ...t,
       status,
@@ -425,12 +424,10 @@ document.addEventListener('DOMContentLoaded', () => {
      ========================================================================== */
   function getFilteredTasks() {
     return tasks.filter(task => {
-      // Search query
       if (searchQuery) {
         const q = searchQuery.toLowerCase();
         const matchTitle = task.title.toLowerCase().includes(q);
         const matchDesc = task.desc ? task.desc.toLowerCase().includes(q) : false;
-        // Search by assignee member names
         const matchAssignee = task.assignees.some(aId => {
           const m = members.find(mem => mem.id === aId);
           return m && m.name.toLowerCase().includes(q);
@@ -438,7 +435,6 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!matchTitle && !matchDesc && !matchAssignee) return false;
       }
 
-      // Assignee Filter
       if (activeAssigneeFilter === 'my') {
         if (!task.assignees.includes(activeUserId)) return false;
       } else if (activeAssigneeFilter === 'unassigned') {
@@ -447,12 +443,10 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!task.assignees.includes(activeAssigneeFilter)) return false;
       }
 
-      // Status Filter
       if (activeStatusFilter !== 'all') {
         if (task.status !== activeStatusFilter) return false;
       }
 
-      // Category filter
       if (activeCategory !== 'all' && task.category !== activeCategory) {
         return false;
       }
@@ -498,7 +492,6 @@ document.addEventListener('DOMContentLoaded', () => {
       `).join('')}
     `;
 
-    // Re-attach clicks
     assigneeFilterBar.querySelectorAll('.assignee-pill').forEach(btn => {
       btn.addEventListener('click', () => {
         activeAssigneeFilter = btn.dataset.assignee;
@@ -528,7 +521,7 @@ document.addEventListener('DOMContentLoaded', () => {
     completionRateText.textContent = `${rate}%`;
     tasksCountSummary.textContent = `全 ${total} 件中 ${completedCount} 件完了`;
 
-    const strokeDash = 175.9;
+    const strokeDash = 194.7;
     const offset = strokeDash - (rate / 100) * strokeDash;
     progressRingCircle.style.strokeDasharray = `${strokeDash} ${strokeDash}`;
     progressRingCircle.style.strokeDashoffset = offset;
@@ -548,14 +541,14 @@ document.addEventListener('DOMContentLoaded', () => {
       item.className = 'workload-member-item';
       item.innerHTML = `
         <div class="workload-member-info">
-          <span class="user-avatar" style="width:20px;height:20px;font-size:0.65rem;background-color:${m.color}">${m.name.slice(0, 1)}</span>
+          <span class="user-avatar" style="width:22px;height:22px;font-size:0.7rem;background-color:${m.color}">${m.name.slice(0, 1)}</span>
           <span>${escapeHtml(m.name)}</span>
         </div>
         <div class="workload-bar-bg">
           <div class="workload-bar-fill" style="width: ${pct}%; background-color: ${m.color};"></div>
         </div>
         <div class="workload-member-count">
-          <span>${mCompleted}/${mTotal} 件完了 (${mInProgress}件進行中)</span>
+          <span>${mCompleted}/${mTotal} 件 (${mInProgress}進行中)</span>
         </div>
       `;
       teamWorkloadList.appendChild(item);
@@ -598,7 +591,6 @@ document.addEventListener('DOMContentLoaded', () => {
     const card = document.createElement('div');
     card.className = `task-card ${task.status === 'completed' ? 'completed' : ''}`;
 
-    // Status Badge config
     const statusMap = {
       todo: { label: '⚪ 未着手', class: 'status-badge-todo' },
       in_progress: { label: '🟡 進行中', class: 'status-badge-in_progress' },
@@ -607,7 +599,6 @@ document.addEventListener('DOMContentLoaded', () => {
     };
     const sInfo = statusMap[task.status] || statusMap.todo;
 
-    // Render Assignees Member Badges
     let assigneesHTML = '';
     if (task.assignees && task.assignees.length > 0) {
       assigneesHTML = `
@@ -628,7 +619,6 @@ document.addEventListener('DOMContentLoaded', () => {
       assigneesHTML = `<span class="meta-badge priority-low"><i class="ri-question-line"></i> 未割り当て</span>`;
     }
 
-    // Subtasks summary
     let subtaskHTML = '';
     if (task.subtasks && task.subtasks.length > 0) {
       const subTotal = task.subtasks.length;
@@ -656,7 +646,6 @@ document.addEventListener('DOMContentLoaded', () => {
       `;
     }
 
-    // Due Date Badge
     let dueBadgeHTML = '';
     if (task.dueDate) {
       const dueInfo = formatDueDate(task.dueDate);
@@ -788,7 +777,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   /* ==========================================================================
-     Task Actions (Status Cycle & CRUD)
+     Task Actions
      ========================================================================== */
   function cycleTaskStatus(id) {
     const task = tasks.find(t => t.id === id);
@@ -852,16 +841,16 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   /* ==========================================================================
-     Modal Forms & Assignee / Member Management
+     Modal Forms & Large Assignee Card Selection
      ========================================================================== */
   function openTaskModal(task = null, presetTitle = '') {
     tempSubtasks = [];
 
-    // Render Assignee Selection Pills in Task Modal
     renderAssigneeSelectorList(task ? task.assignees : [activeUserId]);
 
     if (task) {
-      modalTitle.textContent = '仕事・タスクの編集';
+      modalTitle.textContent = '仕事・タスクの変更・更新';
+      saveBtnText.textContent = '✓ この内容で変更を保存する';
       taskIdInput.value = task.id;
       taskTitleInput.value = task.title;
       taskDescInput.value = task.desc || '';
@@ -876,7 +865,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
       tempSubtasks = task.subtasks ? JSON.parse(JSON.stringify(task.subtasks)) : [];
     } else {
-      modalTitle.textContent = '新しい仕事の割り振り';
+      modalTitle.textContent = '新しい仕事の追加・割り振り';
+      saveBtnText.textContent = '＋ この内容で確定・タスクを追加する';
       taskIdInput.value = '';
       taskTitleInput.value = presetTitle;
       taskDescInput.value = '';
@@ -903,24 +893,26 @@ document.addEventListener('DOMContentLoaded', () => {
     if (isListening && recognition) recognition.stop();
   }
 
+  // Large Interactive Assignee Cards Grid
   function renderAssigneeSelectorList(selectedAssigneeIds = []) {
     assigneeSelectorList.innerHTML = '';
     members.forEach(m => {
       const isSelected = selectedAssigneeIds.includes(m.id);
-      const label = document.createElement('label');
-      label.className = `assignee-checkbox-item ${isSelected ? 'checked' : ''}`;
-      label.innerHTML = `
+      const card = document.createElement('label');
+      card.className = `assignee-select-card ${isSelected ? 'selected' : ''}`;
+      card.innerHTML = `
         <input type="checkbox" name="assignees" value="${m.id}" ${isSelected ? 'checked' : ''}>
-        <span class="user-avatar" style="width:18px;height:18px;font-size:0.6rem;background-color:${m.color}">${m.name.slice(0, 1)}</span>
-        <span>${escapeHtml(m.name)}</span>
+        <span class="user-avatar" style="width:30px;height:30px;font-size:0.85rem;background-color:${m.color}">${m.name.slice(0, 1)}</span>
+        <span class="assignee-select-name">${escapeHtml(m.name)}</span>
+        <i class="ri-checkbox-circle-fill assignee-select-check"></i>
       `;
 
-      label.querySelector('input').addEventListener('change', (e) => {
-        if (e.target.checked) label.classList.add('checked');
-        else label.classList.remove('checked');
+      card.querySelector('input').addEventListener('change', (e) => {
+        if (e.target.checked) card.classList.add('selected');
+        else card.classList.remove('selected');
       });
 
-      assigneeSelectorList.appendChild(label);
+      assigneeSelectorList.appendChild(card);
     });
   }
 
@@ -959,7 +951,6 @@ document.addEventListener('DOMContentLoaded', () => {
     const dueDate = taskDueDateInput.value;
     const desc = taskDescInput.value.trim();
 
-    // Collect checked assignees
     const selectedAssignees = Array.from(document.querySelectorAll('input[name="assignees"]:checked')).map(cb => cb.value);
 
     if (editingId) {
@@ -975,7 +966,7 @@ document.addEventListener('DOMContentLoaded', () => {
         task.assignees = selectedAssignees;
         task.subtasks = tempSubtasks;
       }
-      showToast('仕事の情報を更新しました', 'ri-check-line');
+      showToast('仕事の情報を保存・更新しました！', 'ri-check-line');
     } else {
       const newTask = {
         id: 'task_' + Date.now(),
@@ -991,12 +982,111 @@ document.addEventListener('DOMContentLoaded', () => {
         subtasks: tempSubtasks
       };
       tasks.unshift(newTask);
-      showToast('新しい仕事を割り振りました！', 'ri-sparkles-line');
+      showToast('新しいタスクを保存・追加しました！', 'ri-sparkles-line');
     }
 
     saveTasks();
     closeTaskModal();
     render();
+  }
+
+  /* ==========================================================================
+     ADMIN MANAGEMENT DASHBOARD ENGINE
+     ========================================================================== */
+  function openAdminDashboard() {
+    renderAdminDashboard();
+    adminDashboardModal.classList.remove('hidden');
+  }
+
+  function renderAdminDashboard() {
+    const total = tasks.length;
+    const inProgress = tasks.filter(t => t.status === 'in_progress').length;
+    const completed = tasks.filter(t => t.status === 'completed').length;
+    const now = new Date();
+
+    const overdue = tasks.filter(t => {
+      if (!t.dueDate || t.status === 'completed') return false;
+      return new Date(t.dueDate) < now;
+    }).length;
+
+    const rate = total > 0 ? Math.round((completed / total) * 100) : 0;
+
+    kpiTotalTasks.textContent = total;
+    kpiInProgressTasks.textContent = inProgress;
+    kpiCompletionRate.textContent = `${rate}%`;
+    kpiOverdueTasks.textContent = overdue;
+
+    // Render Matrix Table
+    adminMatrixTableBody.innerHTML = '';
+    members.forEach(m => {
+      const assigned = tasks.filter(t => t.assignees.includes(m.id));
+      const mTotal = assigned.length;
+      const mTodo = assigned.filter(t => t.status === 'todo').length;
+      const mInProgress = assigned.filter(t => t.status === 'in_progress').length;
+      const mReview = assigned.filter(t => t.status === 'review').length;
+      const mCompleted = assigned.filter(t => t.status === 'completed').length;
+      const mPct = mTotal > 0 ? Math.round((mCompleted / mTotal) * 100) : 0;
+
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <span class="user-avatar" style="width:24px;height:24px;font-size:0.7rem;background-color:${m.color}">${m.name.slice(0, 1)}</span>
+            <strong>${escapeHtml(m.name)}</strong>
+          </div>
+        </td>
+        <td><strong>${mTotal} 件</strong></td>
+        <td><span style="color:var(--status-todo-color)">${mTodo}</span></td>
+        <td><span style="color:var(--status-in-progress-color)">${mInProgress}</span></td>
+        <td><span style="color:var(--status-review-color)">${mReview}</span></td>
+        <td><span style="color:var(--status-completed-color);font-weight:700;">${mCompleted}</span></td>
+        <td><strong>${mPct}%</strong></td>
+      `;
+      adminMatrixTableBody.appendChild(tr);
+    });
+
+    // Unassigned row in table
+    const unassignedTasks = tasks.filter(t => t.assignees.length === 0);
+    if (unassignedTasks.length > 0) {
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td><span style="color:var(--text-muted)">❓ 未割り当て</span></td>
+        <td><strong>${unassignedTasks.length} 件</strong></td>
+        <td>${unassignedTasks.filter(t => t.status === 'todo').length}</td>
+        <td>${unassignedTasks.filter(t => t.status === 'in_progress').length}</td>
+        <td>${unassignedTasks.filter(t => t.status === 'review').length}</td>
+        <td>${unassignedTasks.filter(t => t.status === 'completed').length}</td>
+        <td>-</td>
+      `;
+      adminMatrixTableBody.appendChild(tr);
+    }
+
+    // Render Category Breakdown
+    const catLabels = {
+      work: '💼 仕事',
+      private: '🏠 プライベート',
+      shopping: '🛒 買い物',
+      idea: '💡 アイデア',
+      health: '🏋️ 健康'
+    };
+
+    adminCategoryBreakdownList.innerHTML = '';
+    Object.keys(catLabels).forEach(catKey => {
+      const catTasks = tasks.filter(t => t.category === catKey);
+      const catCount = catTasks.length;
+      const catPct = total > 0 ? Math.round((catCount / total) * 100) : 0;
+
+      const div = document.createElement('div');
+      div.className = 'cat-breakdown-item';
+      div.innerHTML = `
+        <span class="cat-breakdown-label">${catLabels[catKey]}</span>
+        <div class="cat-breakdown-bar-bg">
+          <div class="cat-breakdown-bar-fill" style="width: ${catPct}%"></div>
+        </div>
+        <span class="cat-breakdown-count">${catCount}件 (${catPct}%)</span>
+      `;
+      adminCategoryBreakdownList.appendChild(div);
+    });
   }
 
   /* ==========================================================================
@@ -1032,7 +1122,7 @@ document.addEventListener('DOMContentLoaded', () => {
       div.className = 'team-member-edit-item';
       div.innerHTML = `
         <div class="member-edit-info">
-          <span class="user-avatar" style="width:22px;height:22px;font-size:0.68rem;background-color:${m.color}">${m.name.slice(0, 1)}</span>
+          <span class="user-avatar" style="width:24px;height:24px;font-size:0.7rem;background-color:${m.color}">${m.name.slice(0, 1)}</span>
           <span>${escapeHtml(m.name)}</span>
         </div>
         ${members.length > 1 ? `
@@ -1064,6 +1154,11 @@ document.addEventListener('DOMContentLoaded', () => {
      Event Listeners Setup
      ========================================================================== */
   function setupEventListeners() {
+    // Admin Dashboard Triggers
+    openAdminDashboardBtn.addEventListener('click', openAdminDashboard);
+    navAdminBtn.addEventListener('click', openAdminDashboard);
+    adminDashboardCloseBtn.addEventListener('click', () => adminDashboardModal.classList.add('hidden'));
+
     // Theme Toggle
     themeToggleBtn.addEventListener('click', () => {
       const newTheme = settings.theme === 'dark' ? 'light' : 'dark';
@@ -1082,7 +1177,7 @@ document.addEventListener('DOMContentLoaded', () => {
       workloadChevron.classList.toggle('ri-arrow-down-s-line');
     });
 
-    // Quick Add Desktop Form
+    // Quick Add Form
     quickAddForm.addEventListener('submit', (e) => {
       e.preventDefault();
       const val = quickAddInput.value.trim();
@@ -1157,7 +1252,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if (e.key === 'Enter') { e.preventDefault(); addSubtaskBtn.click(); }
     });
 
-    // Settings Modal & Member Management
+    // Settings Modal
     menuBtn.addEventListener('click', () => {
       renderTeamManagementList();
       settingsModal.classList.remove('hidden');

@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>TaskPulse Team - チームタスク＆仕事割り振り管理</title>
-  <meta name="description" content="複数人で仕事の割り振り・進捗管理（未着手・進行中・確認待ち・完了）ができるモダンなToDo管理Webアプリ">
+  <meta name="description" content="複数人で仕事の割り振り・進捗管理ができるモダンなToDo管理Webアプリ">
   <meta name="theme-color" content="#4f46e5">
   <link rel="manifest" href="manifest.json">
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='24' fill='%236366f1'/><path d='M30 50 L45 65 L70 35' stroke='white' stroke-width='10' stroke-linecap='round' stroke-linejoin='round' fill='none'/></svg>">
@@ -35,6 +35,12 @@
         </div>
       </div>
       <div class="header-right">
+        <!-- Admin Dashboard Button -->
+        <button id="openAdminDashboardBtn" class="admin-dash-header-btn" title="全体管理ダッシュボード">
+          <i class="ri-dashboard-3-line"></i>
+          <span class="desktop-only">管理ダッシュボード</span>
+        </button>
+
         <!-- Current Active User Switcher -->
         <button id="activeUserBtn" class="active-user-btn" title="操作ユーザー切り替え">
           <span class="user-avatar" id="activeUserAvatar">田</span>
@@ -52,15 +58,17 @@
       </div>
     </header>
 
-    <!-- Quick Voice & Fast Add Header Input (Desktop/Tablet View) -->
+    <!-- Quick Voice & Fast Add Header Input (Desktop View) -->
     <section class="quick-add-section desktop-only">
-      <form id="quickAddForm" class="quick-add-card">
+      <form id="quickAddForm" class="quick-add-card large-quick-add">
         <i class="ri-add-line add-icon"></i>
-        <input type="text" id="quickAddInput" placeholder="新しい仕事・タスクを追加... (Enterで入力)" autocomplete="off">
-        <button type="button" id="quickVoiceBtn" class="voice-btn" title="音声入力">
+        <input type="text" id="quickAddInput" placeholder="新しい仕事を入力... (Enterまたは「追加」ボタンで確定)" autocomplete="off">
+        <button type="button" id="quickVoiceBtn" class="voice-btn large-voice-btn" title="音声入力">
           <i class="ri-mic-line"></i>
         </button>
-        <button type="submit" class="submit-quick-btn">追加</button>
+        <button type="submit" class="submit-quick-btn large-submit-btn">
+          <i class="ri-add-circle-line"></i> タスクを追加
+        </button>
       </form>
     </section>
 
@@ -74,7 +82,6 @@
           </div>
           <p class="stats-sub" id="tasksCountSummary">全 0 件中 0 件完了</p>
           
-          <!-- Quick Status Counters -->
           <div class="status-summary-pills">
             <span class="status-pill status-todo-pill" id="countTodoPill">⚪ 未着手: 0</span>
             <span class="status-pill status-in-progress-pill" id="countInProgressPill">🟡 進行中: 0</span>
@@ -83,9 +90,9 @@
         </div>
 
         <div class="progress-ring-container">
-          <svg class="progress-ring" width="68" height="68">
-            <circle class="progress-ring-bg" stroke="rgba(255, 255, 255, 0.1)" stroke-width="6" fill="transparent" r="28" cx="34" cy="34"/>
-            <circle class="progress-ring-fill" id="progressRingCircle" stroke="url(#gradient)" stroke-width="6" stroke-linecap="round" fill="transparent" r="28" cx="34" cy="34"/>
+          <svg class="progress-ring" width="76" height="76">
+            <circle class="progress-ring-bg" stroke="rgba(255, 255, 255, 0.1)" stroke-width="7" fill="transparent" r="31" cx="38" cy="38"/>
+            <circle class="progress-ring-fill" id="progressRingCircle" stroke="url(#gradient)" stroke-width="7" stroke-linecap="round" fill="transparent" r="31" cx="38" cy="38"/>
             <defs>
               <linearGradient id="gradient" x1="0%" y1="0%" x2="100%" y2="100%">
                 <stop offset="0%" stop-color="#6366f1" />
@@ -111,9 +118,9 @@
     <!-- Filter & Search Controls -->
     <section class="controls-section">
       <!-- Search Input -->
-      <div class="search-box">
+      <div class="search-box large-search-box">
         <i class="ri-search-line search-icon"></i>
-        <input type="text" id="searchInput" placeholder="タスク・担当者を検索..." autocomplete="off">
+        <input type="text" id="searchInput" placeholder="タスク名・仕事内容・担当者名で検索..." autocomplete="off">
         <button type="button" id="searchClearBtn" class="clear-btn hidden" aria-label="検索クリア">
           <i class="ri-close-circle-fill"></i>
         </button>
@@ -124,10 +131,9 @@
         <button class="assignee-pill active" data-assignee="all">全員のタスク</button>
         <button class="assignee-pill" data-assignee="my">👤 自分の担当</button>
         <button class="assignee-pill" data-assignee="unassigned">❓ 未割り当て</button>
-        <!-- Dynamic member pills injected by app.js -->
       </div>
 
-      <!-- Status Filter Tabs (ToDo, In Progress, Review, Completed) -->
+      <!-- Status Filter Tabs -->
       <div class="filter-tabs">
         <button class="filter-tab active" data-status="all">すべて <span class="badge" id="badgeAll">0</span></button>
         <button class="filter-tab" data-status="todo">未着手 <span class="badge" id="badgeTodo">0</span></button>
@@ -196,50 +202,56 @@
         </div>
         <span>音声入力</span>
       </button>
+      <button class="nav-item" id="navAdminBtn">
+        <i class="ri-dashboard-3-line"></i>
+        <span>管理画面</span>
+      </button>
       <button class="nav-item" id="navMenuBtn" data-nav="settings">
         <i class="ri-settings-3-line"></i>
-        <span>設定・メンバー</span>
+        <span>設定</span>
       </button>
     </nav>
 
-    <!-- Modal / Bottom Sheet for Task Create & Edit -->
+    <!-- Modal / Bottom Sheet for Task Create & Edit (Enlarged Inputs & Fixed Decision Button) -->
     <div id="taskModal" class="modal-overlay hidden">
-      <div class="modal-content bottom-sheet">
+      <div class="modal-content bottom-sheet large-modal-content">
         <div class="bottom-sheet-handle"></div>
         <div class="modal-header">
-          <h2 id="modalTitle">新しい仕事の割り振り</h2>
+          <h2 id="modalTitle">新しい仕事の追加・割り振り</h2>
           <button id="modalCloseBtn" class="icon-btn" aria-label="閉じる">
             <i class="ri-close-line"></i>
           </button>
         </div>
 
-        <form id="taskForm" class="task-form">
+        <form id="taskForm" class="task-form large-form">
           <input type="hidden" id="taskIdInput">
 
           <!-- Title & Voice Button -->
           <div class="form-group">
-            <label for="taskTitleInput">仕事内容・件名 <span class="required">*</span></label>
-            <div class="input-with-voice">
-              <input type="text" id="taskTitleInput" placeholder="例: デザイン案作成、資料レビュー依頼..." required autocomplete="off">
-              <button type="button" id="modalVoiceBtn" class="voice-input-btn" title="声で入力">
+            <label for="taskTitleInput" class="large-label">
+              <i class="ri-edit-line"></i> タスク・仕事内容 <span class="required">*</span>
+            </label>
+            <div class="input-with-voice large-input-group">
+              <input type="text" id="taskTitleInput" class="large-text-input" placeholder="例: 新企画のデザイン作成、顧客への資料送付..." required autocomplete="off">
+              <button type="button" id="modalVoiceBtn" class="voice-input-btn large-voice-input-btn" title="声で入力">
                 <i class="ri-mic-line"></i>
               </button>
             </div>
             <p id="voiceStatusText" class="voice-status-text hidden">Listening...</p>
           </div>
 
-          <!-- Assignees Selector (Multiple Members) -->
+          <!-- Assignees Selector (Prominent Large Cards) -->
           <div class="form-group">
-            <label><i class="ri-user-shared-line"></i> 担当者（複数選択可）</label>
-            <div id="assigneeSelectorList" class="assignee-selector-list">
-              <!-- Dynamically populated member checkboxes -->
+            <label class="large-label"><i class="ri-user-shared-line"></i> 担当者（タップして選択・複数指定可）</label>
+            <div id="assigneeSelectorList" class="assignee-card-grid">
+              <!-- Dynamically populated large member cards -->
             </div>
           </div>
 
           <!-- Status Selector -->
           <div class="form-group">
-            <label><i class="ri-time-line"></i> 進捗ステータス</label>
-            <div class="status-options">
+            <label class="large-label"><i class="ri-time-line"></i> 進捗ステータス</label>
+            <div class="status-options large-status-options">
               <label class="status-option option-todo">
                 <input type="radio" name="status" value="todo" checked>
                 <span class="status-option-badge">⚪ 未着手</span>
@@ -261,14 +273,14 @@
 
           <!-- Description / Notes -->
           <div class="form-group">
-            <label for="taskDescInput">仕事の詳細・依頼事項</label>
-            <textarea id="taskDescInput" rows="2" placeholder="詳細な手順や共有事項などを入力"></textarea>
+            <label for="taskDescInput" class="large-label"><i class="ri-file-text-line"></i> 仕事の詳細・指示メモ</label>
+            <textarea id="taskDescInput" class="large-textarea" rows="3" placeholder="手順、担当者への指示、補足メモを入力..."></textarea>
           </div>
 
           <!-- Priority Selection -->
           <div class="form-group">
-            <label>優先度</label>
-            <div class="priority-options">
+            <label class="large-label">優先度</label>
+            <div class="priority-options large-priority-options">
               <label class="priority-option low">
                 <input type="radio" name="priority" value="low" checked>
                 <span class="priority-badge"><i class="ri-flag-2-line"></i> 低</span>
@@ -287,8 +299,8 @@
           <!-- Category & Due Date -->
           <div class="form-row">
             <div class="form-group half">
-              <label for="taskCategorySelect">カテゴリ</label>
-              <select id="taskCategorySelect">
+              <label for="taskCategorySelect" class="large-label">カテゴリ</label>
+              <select id="taskCategorySelect" class="large-select">
                 <option value="work" selected>💼 仕事</option>
                 <option value="private">🏠 プライベート</option>
                 <option value="shopping">🛒 買い物</option>
@@ -297,29 +309,101 @@
               </select>
             </div>
             <div class="form-group half">
-              <label for="taskDueDateInput">期日</label>
-              <input type="datetime-local" id="taskDueDateInput">
+              <label for="taskDueDateInput" class="large-label">期日</label>
+              <input type="datetime-local" id="taskDueDateInput" class="large-select">
             </div>
           </div>
 
           <!-- Subtasks Builder -->
           <div class="form-group">
-            <label>サブタスク（チェックリスト）</label>
+            <label class="large-label">サブタスク（チェックリスト）</label>
             <div id="subtasksBuilderList" class="subtasks-builder-list"></div>
-            <div class="add-subtask-row">
-              <input type="text" id="newSubtaskInput" placeholder="新しい手順・チェック項目...">
-              <button type="button" id="addSubtaskBtn" class="add-subtask-btn">
+            <div class="add-subtask-row large-add-subtask-row">
+              <input type="text" id="newSubtaskInput" class="large-text-input" placeholder="新しい手順・チェック項目...">
+              <button type="button" id="addSubtaskBtn" class="add-subtask-btn large-add-subtask-btn">
                 <i class="ri-add-line"></i> 追加
               </button>
             </div>
           </div>
 
-          <!-- Submit Buttons -->
-          <div class="modal-actions">
-            <button type="button" id="cancelModalBtn" class="btn secondary-btn">キャンセル</button>
-            <button type="submit" id="saveTaskBtn" class="btn primary-btn">保存する</button>
+          <!-- PROMINENT FIXED DECISION / SAVE BUTTON -->
+          <div class="sticky-decision-bar">
+            <button type="submit" id="saveTaskBtn" class="btn submit-decision-btn">
+              <i class="ri-checkbox-circle-fill"></i>
+              <span id="saveBtnText">＋ この内容でタスクを追加・保存する</span>
+            </button>
+            <button type="button" id="cancelModalBtn" class="btn cancel-subtle-btn">キャンセル</button>
           </div>
         </form>
+      </div>
+    </div>
+
+    <!-- Admin Management Dashboard Modal -->
+    <div id="adminDashboardModal" class="modal-overlay hidden">
+      <div class="modal-content admin-modal-content">
+        <div class="modal-header">
+          <h2><i class="ri-dashboard-3-line"></i> アプリ全体管理ダッシュボード</h2>
+          <button id="adminDashboardCloseBtn" class="icon-btn" aria-label="閉じる">
+            <i class="ri-close-line"></i>
+          </button>
+        </div>
+
+        <div class="admin-dashboard-body">
+          <!-- Overview KPI Cards -->
+          <div class="kpi-grid">
+            <div class="kpi-card">
+              <span class="kpi-title">総タスク数</span>
+              <span class="kpi-value" id="kpiTotalTasks">0</span>
+              <span class="kpi-sub">登録済み全件</span>
+            </div>
+            <div class="kpi-card highlight-progress">
+              <span class="kpi-title">進行中ワーク</span>
+              <span class="kpi-value" id="kpiInProgressTasks">0</span>
+              <span class="kpi-sub">現在稼働中</span>
+            </div>
+            <div class="kpi-card highlight-success">
+              <span class="kpi-title">全体達成率</span>
+              <span class="kpi-value" id="kpiCompletionRate">0%</span>
+              <span class="kpi-sub">完了件数の割合</span>
+            </div>
+            <div class="kpi-card highlight-danger">
+              <span class="kpi-title">期日超過タスク</span>
+              <span class="kpi-value" id="kpiOverdueTasks">0</span>
+              <span class="kpi-sub">至急対応が必要</span>
+            </div>
+          </div>
+
+          <!-- Workload & Status Matrix Table -->
+          <div class="admin-section-card">
+            <h3><i class="ri-team-line"></i> メンバー別 仕事割り振り・進捗マトリックス表</h3>
+            <div class="matrix-table-wrapper">
+              <table class="admin-matrix-table">
+                <thead>
+                  <tr>
+                    <th>メンバー</th>
+                    <th>担当件数</th>
+                    <th>未着手</th>
+                    <th>進行中</th>
+                    <th>確認待ち</th>
+                    <th>完了</th>
+                    <th>達成率</th>
+                  </tr>
+                </thead>
+                <tbody id="adminMatrixTableBody">
+                  <!-- Dynamically populated -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Category Breakdown Section -->
+          <div class="admin-section-card">
+            <h3><i class="ri-pie-chart-line"></i> カテゴリ別 仕事比率</h3>
+            <div id="adminCategoryBreakdownList" class="category-breakdown-list">
+              <!-- Dynamically populated -->
+            </div>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -332,7 +416,7 @@
             <i class="ri-close-line"></i>
           </button>
         </div>
-        <p class="modal-subtitle">現在操作しているあなたの名前を選択してください（「自分に割当」の絞り込み等に使用されます）。</p>
+        <p class="modal-subtitle">現在操作しているあなたの名前を選択してください。</p>
         <div id="userSwitchList" class="user-switch-list">
           <!-- Dynamic user list items -->
         </div>
@@ -350,15 +434,14 @@
         </div>
         <div class="settings-body">
           
-          <!-- Team Member Management Section -->
           <div class="team-mgmt-section">
             <h4><i class="ri-team-line"></i> チームメンバー一覧</h4>
             <div id="teamMemberListContainer" class="team-member-list-container">
-              <!-- Dynamically populated member list -->
+              <!-- Member edit list -->
             </div>
-            <div class="add-member-row">
-              <input type="text" id="newMemberNameInput" placeholder="新しいメンバー名 (例: 山田)">
-              <button type="button" id="addMemberBtn" class="btn primary-btn compact-btn">
+            <div class="add-member-row large-add-member-row">
+              <input type="text" id="newMemberNameInput" class="large-text-input" placeholder="新しいメンバー名 (例: 山田)">
+              <button type="button" id="addMemberBtn" class="btn primary-btn compact-btn large-add-btn">
                 <i class="ri-user-add-line"></i> 追加
               </button>
             </div>
